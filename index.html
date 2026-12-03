@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Missione Calcolo a mente</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eaf3ff;--card:#fff;--ink:#16243f;--muted:#5a6a8a;--line:#cfdcf2;--acc:#ff5a4e;--accink:#fff;--ok:#157a43;--okbg:#dff6e8;--no:#b3261e;--nobg:#fde5e3;--hint:#fff3c4;--hintink:#5b4300;
+--c1:#1c8f5a;--c2:#1f6fd1;--c3:#7a4bd1;--c4:#d9541e;--c5:#b0267a;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101a30;--card:#1a2744;--ink:#eef3ff;--muted:#a9b8d8;--line:#31416a;--ok:#6fe0a3;--okbg:#14382a;--no:#ff9d95;--nobg:#4a1f1c;--hint:#4a3d10;--hintink:#ffe9a0;--c1:#52d696;--c2:#6fb0ff;--c3:#b79bff;--c4:#ff9a6b;--c5:#ff7fc6;color-scheme:dark}}
+*{box-sizing:border-box}html,body{height:auto;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"Fredoka","Trebuchet MS",system-ui,sans-serif;font-size:18px;line-height:1.4}
+#app{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.05;margin:6px 0 8px;font-weight:700}
+h2{font-size:24px;margin:0 0 8px}
+p{margin:0 0 12px}.muted{color:var(--muted)}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;padding:12px 20px;font-weight:600;background:var(--card);color:var(--ink);border:2px solid var(--line)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--c2);outline-offset:2px}
+.btn{background:var(--acc);color:var(--accink);border-color:var(--acc);font-size:20px}
+.btn:disabled{opacity:.5;cursor:default}
+.hero{display:flex;gap:14px;align-items:center}.hero .rk{font-size:64px}
+.lv{display:flex;gap:14px;align-items:center;width:100%;text-align:left;margin:0 0 10px;padding:14px 16px;border-left:10px solid var(--c)}
+.lv .ic{font-size:34px}.lv b{display:block;font-size:21px}.lv small{color:var(--muted);font-size:16px}.lv .st{margin-left:auto;font-size:22px;white-space:nowrap}
+.seg{display:flex;gap:8px;margin:8px 0 16px}.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}.bar .sp{margin-left:auto;font-weight:600}
+.bar button{padding:8px 14px}
+.track{position:relative;height:14px;background:var(--line);border-radius:9px;margin:18px 0 22px}
+.fill{height:100%;border-radius:9px;background:var(--c);transition:width .4s}
+.rocket{position:absolute;top:-20px;font-size:28px;transform:translateX(-50%) rotate(45deg);transition:left .4s}
+.card{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:22px;text-align:center}
+.op{font-size:clamp(44px,12vw,84px);font-weight:700;letter-spacing:.02em;margin:6px 0 14px;white-space:nowrap}
+.row{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap}
+input{font:inherit;font-size:clamp(34px,9vw,56px);font-weight:700;width:min(240px,60vw);text-align:center;padding:6px;border-radius:16px;border:3px solid var(--c);background:var(--bg);color:var(--ink)}
+.shake{animation:sh .35s}@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+@media (prefers-reduced-motion:reduce){.shake{animation:none}.fill,.rocket{transition:none}}
+.fb{margin-top:16px;padding:14px 16px;border-radius:16px;text-align:left}
+.fb.ok{background:var(--okbg);color:var(--ok)}.fb.no{background:var(--nobg);color:var(--no)}
+.fb b{display:block;font-size:22px}.fb .stp{color:var(--ink);font-size:17px;margin-top:6px}
+.hint{margin-top:12px;background:var(--hint);color:var(--hintink);padding:12px 14px;border-radius:14px;text-align:left;font-size:17px}
+.big{font-size:clamp(60px,16vw,110px);font-weight:700;line-height:1}
+.stars{font-size:44px;letter-spacing:6px}
+.rec{padding:14px 16px;border-radius:16px;margin:14px 0;text-align:left}
+.rec.go{background:var(--okbg);color:var(--ok)}.rec.rev{background:var(--hint);color:var(--hintink)}
+.err{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:8px;text-align:left;font-size:17px}
+.err b{font-size:20px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// Impostazioni per l’insegnante
+const SOGLIA_RIPASSO = 30;   // % di errori oltre la quale si consiglia il ripasso
+const SOGLIA_AVANTI = 80;    // % di risposte giuste per passare al livello dopo
+
+const r=(a,b)=>a+Math.floor(Math.random()*(b-a+1)), pick=a=>a[r(0,a.length-1)];
+const g1=()=>{ if(Math.random()<.5){const ta=r(1,8),tb=r(1,9-ta),ua=r(0,8),ub=r(1,9-ua);return["+",ta*10+ua,tb*10+ub]}
+  const ta=r(2,9),tb=r(1,ta-1),ua=r(1,9),ub=r(1,ua);return["-",ta*10+ua,tb*10+ub]};
+const g2=()=>{ if(Math.random()<.5){const ua=r(1,9),ub=r(10-ua,9),ta=r(1,7),tb=r(1,8-ta);return["+",ta*10+ua,tb*10+ub]}
+  const ta=r(2,9),tb=r(1,ta-1),ua=r(0,8),ub=r(ua+1,9);return["-",ta*10+ua,tb*10+ub]};
+const g3=()=>{ if(Math.random()<.5){const ha=r(1,8),hb=r(1,9-ha),ta=r(0,8),tb=r(1,9-ta);return["+",ha*100+ta*10,hb*100+tb*10]}
+  const ha=r(2,9),hb=r(1,ha-1),ta=r(1,9),tb=r(1,ta);return["-",ha*100+ta*10,hb*100+tb*10]};
+const g4=()=>{ if(Math.random()<.5){const ta=r(1,9),tb=r(10-ta,9),ha=r(1,7),hb=r(1,8-ha);return["+",ha*100+ta*10,hb*100+tb*10]}
+  const ta=r(0,8),tb=r(ta+1,9),ha=r(2,9),hb=r(1,ha-1);return["-",ha*100+ta*10,hb*100+tb*10]};
+const g5=()=>{ for(;;){const a=r(101,999),op=pick(["+","-"]),b=pick([r(2,9),r(2,9)*10,r(11,99),r(1,9)*100+r(0,9)*10,r(100,299)]);
+  const v=op==="+"?a+b:a-b; if(v>=10&&v<=999&&a%100!==0) return[op,a,b]}};
+const LV=[
+ {n:"Decollo",t:"Fino a 99, senza cambio",ic:"🌱",c:"var(--c1)",g:g1},
+ {n:"Orbita",t:"Fino a 99, con il cambio",ic:"🛰️",c:"var(--c2)",g:g2},
+ {n:"Luna",t:"Centinaia e decine, senza cambio",ic:"🌙",c:"var(--c3)",g:g3},
+ {n:"Marte",t:"Centinaia e decine, con il cambio",ic:"🪐",c:"var(--c4)",g:g4},
+ {n:"Galassia",t:"Numeri con tre cifre: tutto mescolato",ic:"🌌",c:"var(--c5)",g:g5}];
+
+const calc=(op,a,b)=>op==="+"?a+b:a-b, M="−";
+function steps(op,a,b){ // scomposizione del secondo numero, a tappe
+  const parts=[Math.floor(b/100)*100,Math.floor(b/10)%10*10,b%10].filter(x=>x), out=[]; let cur=a;
+  for(const p of parts){
+    if(p<10&&op==="+"&&cur%10+p>=10){const x=10-cur%10;out.push([x,cur]);cur+=x;out.push([p-x,cur]);cur+=p-x;continue}
+    if(p<10&&op==="-"&&cur%10<p){ if(cur%10){const x=cur%10;out.push([x,cur]);cur-=x;out.push([p-x,cur]);cur-=p-x}
+      else{out.push([10,cur]);cur-=10;out.push([-(10-p),cur]);cur+=10-p} continue}
+    out.push([p,cur]);cur=calc(op,cur,p);
+  }
+  return out.map(([p,from])=>{ if(p<0){return`${from} + ${-p} = ${from-p}`} return`${from} ${op==="+"?"+":M} ${p} = ${calc(op,from,p)}`});
+}
+const sign=o=>o==="+"?"+":M;
+const text=q=>`${q.a} ${sign(q.op)} ${q.b}`;
+function hintText(q,lvl){
+  const s=steps(q.op,q.a,q.b);
+  if(lvl===1) return`💡 Vai per tappe: spezza il secondo numero (${q.b}) in pezzi più facili e calcola un pezzo alla volta.`;
+  const shown=s.map((x,i)=>i===s.length-1?x.split("=")[0]+"= ?":x);
+  return`💡 ${shown.join(" → ")}`;
+}
+
+let S={scr:"menu",lv:0,n:10,qs:[],i:0,tries:0,hints:0,phase:"ask",res:[],pts:0,streak:0,top:0,msg:"",shake:false};
+let BEST={}; try{BEST=JSON.parse(localStorage.getItem("calcoloMenteBest")||"{}")}catch(e){}
+const saveBest=()=>{try{localStorage.setItem("calcoloMenteBest",JSON.stringify(BEST))}catch(e){}};
+const $=s=>document.querySelector(s), app=$("#app");
+
+function makeSet(l,n){const seen=new Set(),qs=[];let k=0;
+  while(qs.length<n&&k++<500){const[op,a,b]=LV[l].g(),key=op+a+b;if(seen.has(key))continue;seen.add(key);qs.push({op,a,b,ans:calc(op,a,b)})}
+  return qs}
+function start(qs){S={...S,scr:"play",qs,i:0,tries:0,hints:0,phase:"ask",res:[],pts:0,streak:0,top:0,msg:"",shake:false};render()}
+const stars=p=>p>=90?"★★★":p>=70?"★★☆":p>=50?"★☆☆":"☆☆☆";
+
+function render(){
+  const lv=LV[S.lv];
+  if(S.scr==="menu"){
+    app.innerHTML=`<div class="hero"><div class="rk" aria-hidden="true">🚀</div><div><h1>Missione Calcolo a mente</h1>
+    <p class="muted">Risolvi i calcoli senza carta e penna. Scrivi il risultato e arriva fino alla Galassia!</p></div></div>
+    <h2>Scegli il livello</h2>
+    ${LV.map((l,i)=>`<button class="lv" data-l="${i}" style="--c:${l.c}"><span class="ic" aria-hidden="true">${l.ic}</span><span><b>Livello ${i+1} · ${l.n}</b><small>${l.t}</small></span><span class="st">${BEST[i]!=null?stars(BEST[i]):""}</span></button>`).join("")}
+    <h2 style="margin-top:18px">Quanti calcoli?</h2>
+    <div class="seg">${[10,15,20].map(v=>`<button data-n="${v}" aria-pressed="${S.n===v}">${v}</button>`).join("")}</div>`;
+    app.querySelectorAll(".lv").forEach(b=>b.onclick=()=>{S.lv=+b.dataset.l;start(makeSet(S.lv,S.n))});
+    app.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{S.n=+b.dataset.n;render()});
+    return}
+  if(S.scr==="end") return renderEnd();
+  const q=S.qs[S.i], fb=S.phase==="fb", last=S.res[S.i], pct=S.i/S.qs.length*100;
+  app.innerHTML=`<div class="bar" style="--c:${lv.c}"><button id="home">⌂ Menù</button><b>${lv.ic} Livello ${S.lv+1} · ${lv.n}</b>
+    <span class="sp">${S.streak>=2?"🔥 "+S.streak+" di fila · ":""}⭐ ${S.pts}</span></div>
+  ${S.quit?`<div class="fb no" role="alertdialog" style="margin:0 0 14px"><b>Vuoi tornare al menù?</b><span style="color:var(--ink)">Il punteggio di questa batteria andrà perso.</span><div class="row" style="justify-content:flex-start;margin-top:10px"><button id="qno">No, continuo</button><button class="btn" id="qyes" style="font-size:18px">Sì, vai al menù</button></div></div>`:""}
+  <div class="track" style="--c:${lv.c}" aria-label="Calcolo ${S.i+1} di ${S.qs.length}"><div class="fill" style="width:${pct}%"></div><span class="rocket" style="left:${pct}%" aria-hidden="true">🚀</span></div>
+  <div class="card" style="--c:${lv.c}">
+    <div class="muted">Calcolo ${S.i+1} di ${S.qs.length}</div>
+    <div class="op">${text(q)} = ${fb?`<span style="color:${last.st==="wrong"?"var(--no)":"var(--ok)"}">${q.ans}</span>`:"?"}</div>
+    ${fb?"":`<div class="row"><input id="in" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Il tuo risultato" class="${S.shake?"shake":""}"><button class="btn" id="ok">Controlla</button></div>`}
+    ${!fb&&S.msg?`<p style="margin:12px 0 0;color:var(--no);font-weight:600">${S.msg}</p>`:""}
+    ${!fb&&S.tries>=1&&S.hints<2?`<div style="margin-top:12px"><button id="hint">💡 Aiutino (vale 5 punti)</button></div>`:""}
+    ${!fb&&S.hints>0?`<div class="hint">${hintText(q,S.hints)}</div>`:""}
+    ${fb?`<div class="fb ${last.st==="wrong"?"no":"ok"}" role="status"><b>${last.st==="first"?pick(["Giusto!","Ottimo lavoro!","Esatto!","Che mente veloce!"]):last.st==="aided"?"Giusto! Con l’aiutino ce l’hai fatta.":"Non è questa… la risposta è "+q.ans}</b>
+      ${last.st!=="first"?`<div class="stp">Una strada possibile: ${steps(q.op,q.a,q.b).join(" → ")}</div>`:""}</div>
+      <div style="margin-top:16px"><button class="btn" id="next">${S.i>=S.qs.length-1?"Vedi il risultato":"Avanti"}</button></div>`:""}
+  </div>`;
+  $("#home").onclick=()=>{S.quit=true;render()};
+  if(S.quit){$("#qno").onclick=()=>{S.quit=false;render()};$("#qyes").onclick=()=>{S.quit=false;S.scr="menu";render()}}
+  if(fb){$("#next").onclick=next;$("#next").focus()}
+  else{$("#ok").onclick=check;const h=$("#hint");if(h)h.onclick=()=>{S.hints++;render()};
+    const i=$("#in");i.focus();i.oninput=()=>{i.value=i.value.replace(/\D/g,"")}}
+  S.shake=false;
+}
+function check(){
+  const v=$("#in").value; if(v===""){S.msg="Scrivi un numero.";S.shake=true;return render()}
+  const q=S.qs[S.i];
+  if(+v===q.ans){const first=S.tries===0&&S.hints===0;
+    S.res[S.i]={st:first?"first":"aided"};S.pts+=first?10:5;S.streak=first?S.streak+1:0;S.top=Math.max(S.top,S.streak);S.phase="fb";S.msg=""}
+  else{S.tries++;S.streak=0;
+    if(S.tries>=2){S.res[S.i]={st:"wrong"};S.phase="fb";S.msg=""}
+    else{S.msg="Non ancora. Riprova!";S.shake=true}}
+  render()}
+function next(){
+  if(S.i>=S.qs.length-1){S.scr="end";
+    const ok=S.res.filter(x=>x.st!=="wrong").length,p=Math.round(ok/S.qs.length*100);
+    BEST[S.lv]=Math.max(BEST[S.lv]??0,p);saveBest();return render()}
+  S.i++;S.tries=0;S.hints=0;S.phase="ask";S.msg="";render()}
+function renderEnd(){
+  const n=S.qs.length,first=S.res.filter(x=>x.st==="first").length,aid=S.res.filter(x=>x.st==="aided").length,
+    wrong=n-first-aid,ok=first+aid,p=Math.round(ok/n*100),ep=Math.round(wrong/n*100),lv=LV[S.lv];
+  const needRev=ep>SOGLIA_RIPASSO, canGo=p>=SOGLIA_AVANTI&&S.lv<LV.length-1;
+  const wl=S.qs.map((q,i)=>S.res[i].st==="wrong"?q:null).filter(Boolean);
+  app.innerHTML=`<div class="card" style="--c:${lv.c}"><p class="muted">Livello ${S.lv+1} · ${lv.n}: ecco il risultato</p>
+    <div class="big">${ok}<span class="muted" style="font-size:.4em"> / ${n}</span></div><div class="stars" aria-label="${stars(p)}">${stars(p)}</div>
+    <p style="margin-top:10px"><b>${p>=90?"Ottimo lavoro! Calcolo a mente da campioni.":p>=70?"Giusto! Un buon risultato.":p>=50?"Ci sei quasi: ancora un po’ di allenamento.":"Questo livello va ripassato con calma."}</b></p>
+    <p class="muted">⭐ ${S.pts} punti · ${first} senza aiuto · ${aid} con l’aiutino · ${wrong} da rivedere · serie più lunga: ${S.top}</p></div>
+  ${needRev?`<div class="rec rev"><b>Ti consiglio un ripasso.</b> Gli errori sono il ${ep}%: rivedi i calcoli sbagliati e leggi le strade per risolverli, poi ritenta il livello.</div>`
+   :canGo?`<div class="rec go"><b>Sei pronto per il livello successivo!</b> Hai risposto bene al ${p}% dei calcoli.</div>`
+   :`<div class="rec go"><b>Buon lavoro.</b> ${aid>first?"Prova a rifare il livello usando meno aiutini.":"Rifai il livello per allenarti ancora."}</div>`}
+  ${wl.length?`<h2>Da ripassare</h2>${wl.map(q=>`<div class="err"><b>${text(q)} = ${q.ans}</b><br><span class="muted">${steps(q.op,q.a,q.b).join(" → ")}</span></div>`).join("")}`:""}
+  <div class="row" style="margin-top:16px">
+    ${wl.length?`<button class="btn" id="retry">Rivedi gli errori</button>`:""}
+    ${canGo&&!needRev?`<button class="btn" id="nl">Livello ${S.lv+2} ▶</button>`:""}
+    <button id="again">Rigioca il livello</button><button id="menu">Menù</button></div>`;
+  const b=(id,f)=>{const e=$(id);if(e)e.onclick=f};
+  b("#retry",()=>start(wl.map(q=>({...q}))));
+  b("#nl",()=>{S.lv++;start(makeSet(S.lv,S.n))});
+  b("#again",()=>start(makeSet(S.lv,S.n)));
+  b("#menu",()=>{S.scr="menu";render()});
+}
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&S.scr==="play"&&S.phase==="ask"&&!S.quit){e.preventDefault();check()}});
+render();
+</script>
+</body>
+</html>
