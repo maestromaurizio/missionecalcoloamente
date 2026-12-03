@@ -33,6 +33,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--c2);outline-off
 .op{font-size:clamp(44px,12vw,84px);font-weight:700;letter-spacing:.02em;margin:6px 0 14px;white-space:nowrap}
 .row{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap}
 input{font:inherit;font-size:clamp(34px,9vw,56px);font-weight:700;width:min(240px,60vw);text-align:center;padding:6px;border-radius:16px;border:3px solid var(--c);background:var(--bg);color:var(--ink)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:360px;margin:16px auto 0}.pad button{font-size:36px;padding:14px 0}.pad button:last-child{background:var(--acc);color:var(--accink);border-color:var(--acc)}.bar button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .shake{animation:sh .35s}@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 @media (prefers-reduced-motion:reduce){.shake{animation:none}.fill,.rocket{transition:none}}
 .fb{margin-top:16px;padding:14px 16px;border-radius:16px;text-align:left}
@@ -117,14 +118,15 @@ function render(){
     return}
   if(S.scr==="end") return renderEnd();
   const q=S.qs[S.i], fb=S.phase==="fb", last=S.res[S.i], pct=S.i/S.qs.length*100;
-  app.innerHTML=`<div class="bar" style="--c:${lv.c}"><button id="home">⌂ Menù</button><b>${lv.ic} Livello ${S.lv+1} · ${lv.n}</b>
+  app.innerHTML=`<div class="bar" style="--c:${lv.c}"><button id="home">⌂ Menù</button><b>${lv.ic} Livello ${S.lv+1} · ${lv.n}</b><button id="padb" aria-pressed="${!!S.pad}">⌨ Tastiera</button>
     <span class="sp">${S.streak>=2?"🔥 "+S.streak+" di fila · ":""}⭐ ${S.pts}</span></div>
   ${S.quit?`<div class="fb no" role="alertdialog" style="margin:0 0 14px"><b>Vuoi tornare al menù?</b><span style="color:var(--ink)">Il punteggio di questa batteria andrà perso.</span><div class="row" style="justify-content:flex-start;margin-top:10px"><button id="qno">No, continuo</button><button class="btn" id="qyes" style="font-size:18px">Sì, vai al menù</button></div></div>`:""}
   <div class="track" style="--c:${lv.c}" aria-label="Calcolo ${S.i+1} di ${S.qs.length}"><div class="fill" style="width:${pct}%"></div><span class="rocket" style="left:${pct}%" aria-hidden="true">🚀</span></div>
   <div class="card" style="--c:${lv.c}">
     <div class="muted">Calcolo ${S.i+1} di ${S.qs.length}</div>
     <div class="op">${text(q)} = ${fb?`<span style="color:${last.st==="wrong"?"var(--no)":"var(--ok)"}">${q.ans}</span>`:"?"}</div>
-    ${fb?"":`<div class="row"><input id="in" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Il tuo risultato" class="${S.shake?"shake":""}"><button class="btn" id="ok">Controlla</button></div>`}
+    ${fb?"":`<div class="row"><input id="in" type="text" inputmode="${S.pad?"none":"numeric"}" pattern="[0-9]*" autocomplete="off" aria-label="Il tuo risultato" class="${S.shake?"shake":""}"><button class="btn" id="ok">Controlla</button></div>`}
+    ${!fb&&S.pad?`<div class="pad">${[1,2,3,4,5,6,7,8,9,"⌫",0,"✓"].map(k=>`<button data-k="${k}" aria-label="${k==="⌫"?"Cancella":k==="✓"?"Controlla":k}">${k}</button>`).join("")}</div>`:""}
     ${!fb&&S.msg?`<p style="margin:12px 0 0;color:var(--no);font-weight:600">${S.msg}</p>`:""}
     ${!fb&&S.tries>=1&&S.hints<2?`<div style="margin-top:12px"><button id="hint">💡 Aiutino (vale 5 punti)</button></div>`:""}
     ${!fb&&S.hints>0?`<div class="hint">${hintText(q,S.hints)}</div>`:""}
@@ -132,10 +134,10 @@ function render(){
       ${last.st!=="first"?`<div class="stp">Una strada possibile: ${steps(q.op,q.a,q.b).join(" → ")}</div>`:""}</div>
       <div style="margin-top:16px"><button class="btn" id="next">${S.i>=S.qs.length-1?"Vedi il risultato":"Avanti"}</button></div>`:""}
   </div>`;
-  $("#home").onclick=()=>{S.quit=true;render()};
+  $("#home").onclick=()=>{S.quit=true;render()};$("#padb").onclick=()=>{S.pad=!S.pad;render()};
   if(S.quit){$("#qno").onclick=()=>{S.quit=false;render()};$("#qyes").onclick=()=>{S.quit=false;S.scr="menu";render()}}
   if(fb){$("#next").onclick=next;$("#next").focus()}
-  else{$("#ok").onclick=check;const h=$("#hint");if(h)h.onclick=()=>{S.hints++;render()};
+  else{$("#ok").onclick=check;app.querySelectorAll(".pad button").forEach(b=>b.onclick=()=>{const k=b.dataset.k,i=$("#in");if(k==="✓")return check();i.value=k==="⌫"?i.value.slice(0,-1):(i.value+k).slice(0,4)});const h=$("#hint");if(h)h.onclick=()=>{S.hints++;render()};
     const i=$("#in");i.focus();i.oninput=()=>{i.value=i.value.replace(/\D/g,"")}}
   S.shake=false;
 }
