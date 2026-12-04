@@ -34,6 +34,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--c2);outline-off
 .row{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap}
 input{font:inherit;font-size:clamp(34px,9vw,56px);font-weight:700;width:min(240px,60vw);text-align:center;padding:6px;border-radius:16px;border:3px solid var(--c);background:var(--bg);color:var(--ink)}
 .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:360px;margin:16px auto 0}.pad button{font-size:36px;padding:14px 0}.pad button:last-child{background:var(--acc);color:var(--accink);border-color:var(--acc)}.bar button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sum{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:8px 14px;text-align:left}.it{display:flex;gap:12px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:19px}.it:last-child{border:0}.mk{font-weight:700;font-size:26px;width:30px;text-align:center;flex:none}.mk.v{color:var(--ok)}.mk.x{color:var(--no)}.pr{display:none}
+@media print{:root:root:root{--bg:#fff;--card:#fff;--ink:#000;--muted:#444;--line:#999;--ok:#157a43;--no:#b3261e;--okbg:#fff;--nobg:#fff;--hint:#fff;--hintink:#000}.row,.np,.err{display:none!important}.pr{display:block;font-size:18px;margin-bottom:12px}.it{break-inside:avoid}#app{max-width:none}}
 .shake{animation:sh .35s}@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 @media (prefers-reduced-motion:reduce){.shake{animation:none}.fill,.rocket{transition:none}}
 .fb{margin-top:16px;padding:14px 16px;border-radius:16px;text-align:left}
@@ -145,9 +147,9 @@ function check(){
   const v=$("#in").value; if(v===""){S.msg="Scrivi un numero.";S.shake=true;return render()}
   const q=S.qs[S.i];
   if(+v===q.ans){const first=S.tries===0&&S.hints===0;
-    S.res[S.i]={st:first?"first":"aided"};S.pts+=first?10:5;S.streak=first?S.streak+1:0;S.top=Math.max(S.top,S.streak);S.phase="fb";S.msg=""}
+    S.res[S.i]={st:first?"first":"aided",g:+v};S.pts+=first?10:5;S.streak=first?S.streak+1:0;S.top=Math.max(S.top,S.streak);S.phase="fb";S.msg=""}
   else{S.tries++;S.streak=0;
-    if(S.tries>=2){S.res[S.i]={st:"wrong"};S.phase="fb";S.msg=""}
+    if(S.tries>=2){S.res[S.i]={st:"wrong",g:+v};S.phase="fb";S.msg=""}
     else{S.msg="Non ancora. Riprova!";S.shake=true}}
   render()}
 function next(){
@@ -160,14 +162,16 @@ function renderEnd(){
     wrong=n-first-aid,ok=first+aid,p=Math.round(ok/n*100),ep=Math.round(wrong/n*100),lv=LV[S.lv];
   const needRev=ep>SOGLIA_RIPASSO, canGo=p>=SOGLIA_AVANTI&&S.lv<LV.length-1;
   const wl=S.qs.map((q,i)=>S.res[i].st==="wrong"?q:null).filter(Boolean);
-  app.innerHTML=`<div class="card" style="--c:${lv.c}"><p class="muted">Livello ${S.lv+1} · ${lv.n}: ecco il risultato</p>
+  app.innerHTML=`<div class="pr"><b>Missione Calcolo a mente</b> · Nome: ______________________ · Data: ${new Date().toLocaleDateString("it-IT")}</div><div class="card" style="--c:${lv.c}"><p class="muted">Livello ${S.lv+1} · ${lv.n}: ecco il risultato</p>
     <div class="big">${ok}<span class="muted" style="font-size:.4em"> / ${n}</span></div><div class="stars" aria-label="${stars(p)}">${stars(p)}</div>
     <p style="margin-top:10px"><b>${p>=90?"Ottimo lavoro! Calcolo a mente da campioni.":p>=70?"Giusto! Un buon risultato.":p>=50?"Ci sei quasi: ancora un po’ di allenamento.":"Questo livello va ripassato con calma."}</b></p>
     <p class="muted">⭐ ${S.pts} punti · ${first} senza aiuto · ${aid} con l’aiutino · ${wrong} da rivedere · serie più lunga: ${S.top}</p></div>
   ${needRev?`<div class="rec rev"><b>Ti consiglio un ripasso.</b> Gli errori sono il ${ep}%: rivedi i calcoli sbagliati e leggi le strade per risolverli, poi ritenta il livello.</div>`
    :canGo?`<div class="rec go"><b>Sei pronto per il livello successivo!</b> Hai risposto bene al ${p}% dei calcoli.</div>`
    :`<div class="rec go"><b>Buon lavoro.</b> ${aid>first?"Prova a rifare il livello usando meno aiutini.":"Rifai il livello per allenarti ancora."}</div>`}
-  ${wl.length?`<h2>Da ripassare</h2>${wl.map(q=>`<div class="err"><b>${text(q)} = ${q.ans}</b><br><span class="muted">${steps(q.op,q.a,q.b).join(" → ")}</span></div>`).join("")}`:""}
+  <h2>Riepilogo</h2><div class="sum">${S.qs.map((q,i)=>{const x=S.res[i],w=x.st==="wrong";return`<div class="it"><span class="mk ${w?"x":"v"}" aria-label="${w?"sbagliata":"corretta"}">${w?"✗":"✓"}</span><span>${i+1}. ${text(q)} = <b>${q.ans}</b>${w?` <span class="muted">(hai scritto ${x.g})</span>`:x.st==="aided"?` <span class="muted">(con aiutino)</span>`:""}</span></div>`}).join("")}</div>
+  ${window.self===window.top?`<div class="row np" style="margin-top:12px"><button class="btn" id="pdf">🖨 Salva PDF / Stampa</button></div>`:`<p class="muted np" style="margin-top:10px">💾 Per salvare il riepilogo in PDF usa «Export → PDF» dal menu dell’artifact.</p>`}
+  ${wl.length?`<h2 class="np">Da ripassare</h2>${wl.map(q=>`<div class="err"><b>${text(q)} = ${q.ans}</b><br><span class="muted">${steps(q.op,q.a,q.b).join(" → ")}</span></div>`).join("")}`:""}
   <div class="row" style="margin-top:16px">
     ${wl.length?`<button class="btn" id="retry">Rivedi gli errori</button>`:""}
     ${canGo&&!needRev?`<button class="btn" id="nl">Livello ${S.lv+2} ▶</button>`:""}
@@ -176,6 +180,7 @@ function renderEnd(){
   b("#retry",()=>start(wl.map(q=>({...q}))));
   b("#nl",()=>{S.lv++;start(makeSet(S.lv,S.n))});
   b("#again",()=>start(makeSet(S.lv,S.n)));
+  b("#pdf",()=>{try{window.print()}catch(e){}});
   b("#menu",()=>{S.scr="menu";render()});
 }
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&S.scr==="play"&&S.phase==="ask"&&!S.quit){e.preventDefault();check()}});
